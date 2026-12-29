@@ -37,94 +37,9 @@ const (
 // 其余阶段传 -1。
 type Progress func(ph Phase, pct int, msg string)
 
-// Stage 下载指定 Release 的当前平台发布包，校验后把新二进制暂存为 artex.new。
-//
-// 走的是完整 zip 而不是裸二进制，理由有两个：现有 Release 的 SHA256SUMS 本来就
-// 只覆盖 zip，走 zip 不需要改 CI，也能兼容已经发布出去的历史版本；zip 里还带着
-// skills/，为将来同步内置 skill 留了口子。代价只是多下载 skills 那几百 KB。
-//
-// 函数返回即代表暂存完成，调用方随后优雅关闭并以 ExitRestart 退出。
-func Stage(ctx context.Context, c *http.Client, rel *Release, currentVersion string, prog Progress) error {
-	if prog == nil {
-		prog = func(Phase, int, string) {}
-	}
-	p, err := ResolvePaths()
-	if err != nil {
-		return err
-	}
-	if err := checkWritable(p.Dir); err != nil {
-		return err
-	}
-
-	name := AssetName(rel.TagName, runtime.GOOS, runtime.GOARCH)
-	asset, ok := rel.FindAsset(name)
-	if !ok {
-		return fmt.Errorf("该版本没有提供 %s/%s 的发布包（缺少 %s）", runtime.GOOS, runtime.GOARCH, name)
-	}
-
-	prog(PhaseDownload, 0, "获取校验和清单…")
-	sums, err := fetchSums(ctx, c, rel)
-	if err != nil {
-		return err
-	}
-	want, ok := sums[name]
-	if !ok {
-		return fmt.Errorf("%s 未收录 %s，拒绝安装未经校验的二进制", sumsAsset, name)
-	}
-
-	// 临时文件全部落在目标目录里，保证最后的 rename 是同一文件系统内的原子操作
-	// （跨设备 rename 会失败，而 /tmp 常常是独立挂载点）。
-	zipPath := p.New + ".zip.part"
-	binPath := p.New + ".part"
-	defer func() {
-		_ = os.Remove(zipPath)
-		_ = os.Remove(binPath)
-	}()
-
-	prog(PhaseDownload, 0, fmt.Sprintf("下载 %s（%s）…", name, humanSize(asset.Size)))
-	got, err := download(ctx, c, asset, zipPath, prog)
-	if err != nil {
-		return err
-	}
-
-	prog(PhaseVerify, -1, "校验 SHA256…")
-	if !strings.EqualFold(got, want) {
-		return fmt.Errorf("SHA256 不匹配：期望 %s，实际 %s（下载损坏或被篡改）", short(want), short(got))
-	}
-
-	prog(PhaseExtract, -1, "解压并冒烟测试…")
-	if err := extractBinary(zipPath, binPath); err != nil {
-		return err
-	}
-	if err := smokeTest(binPath); err != nil {
-		return fmt.Errorf("新版本无法在当前系统上运行: %w", err)
-	}
-
-	// 暂存件自己的 sha256 单独存一份：下次启动换装前还要再校验一次，
-	// 防止暂存后到重启前这段时间里文件被改动或写坏。
-	binSum, err := fileSHA256(binPath)
-	if err != nil {
-		return fmt.Errorf("计算新二进制校验和: %w", err)
-	}
-	if err := os.WriteFile(p.Sum, []byte(binSum), 0o644); err != nil {
-		return fmt.Errorf("写入校验和: %w", err)
-	}
-	if err := os.Rename(binPath, p.New); err != nil {
-		_ = os.Remove(p.Sum)
-		return fmt.Errorf("暂存新版本: %w", err)
-	}
-
-	if err := writeMarker(p.Marker, marker{
-		From:     currentVersion,
-		To:       strings.TrimPrefix(rel.TagName, "v"),
-		StagedAt: time.Now().Unix(),
-	}); err != nil {
-		// 标记只影响自动回滚能力，暂存件本身已就位，不因此中断升级。
-		prog(PhaseStaged, -1, "警告：写入升级标记失败，本次升级将没有自动回滚保护")
-	}
-
-	prog(PhaseStaged, 100, "新版本已就绪，正在重启…")
-	return nil
+// Stage is disabled: no replacement binary is downloaded, written, or staged.
+func Stage(_ context.Context, _ *http.Client, _ *Release, _ string, _ Progress) error {
+	return ErrUpdatesDisabled
 }
 
 // fetchSums 下载并解析 SHA256SUMS，返回 文件名 → 十六进制摘要。
@@ -215,27 +130,9 @@ func download(ctx context.Context, c *http.Client, a Asset, dst string, prog Pro
 	return hex.EncodeToString(h.Sum(nil)), nil
 }
 
-// get 发起一个受白名单约束的 GET，返回响应体。
-func get(ctx context.Context, c *http.Client, rawURL string) (io.ReadCloser, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
-	if err != nil {
-		return nil, err
-	}
-	if err := checkURL(req.URL); err != nil {
-		return nil, err
-	}
-	req.Header.Set("User-Agent", "artex-selfupdate")
-	req.Header.Set("Accept", "application/octet-stream")
-	setUpdateAuth(req)
-	resp, err := c.Do(req)
-	if err != nil {
-		return nil, err
-	}
-	if resp.StatusCode != http.StatusOK {
-		resp.Body.Close()
-		return nil, fmt.Errorf("HTTP %d", resp.StatusCode)
-	}
-	return resp.Body, nil
+// get rejects all update downloads, even when a caller supplies its own HTTP client.
+func get(_ context.Context, _ *http.Client, _ string) (io.ReadCloser, error) {
+	return nil, ErrUpdatesDisabled
 }
 
 // extractBinary 从发布包里取出 artex 可执行文件。

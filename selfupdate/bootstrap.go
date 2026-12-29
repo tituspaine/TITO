@@ -40,32 +40,9 @@ type State struct {
 	Detail      string // 面向用户的一句话说明
 }
 
-// Bootstrap 在 main 的最开头运行，必须在任何监听端口、打开数据库之前调用。
-//
-// 三种局面：
-//
-//	① 存在暂存件 artex.new  → 校验 + 冒烟，通过则换装并要求重启；不通过则丢弃继续跑旧版
-//	② 只剩标记文件          → 说明刚换装完，累计一次尝试；连续失败够多次则回滚
-//	③ 什么都没有            → 正常启动
+// Bootstrap leaves the installed binary untouched and ignores any previously staged update.
 func Bootstrap() (Action, State) {
-	if os.Getenv(smokeEnv) != "" {
-		return Continue, State{}
-	}
-	p, err := ResolvePaths()
-	if err != nil {
-		log.Printf("[update] 跳过自举：%v", err)
-		return Continue, State{}
-	}
-
-	if _, err := os.Stat(p.New); err == nil {
-		return applyStaged(p)
-	}
-
-	m, ok := readMarker(p.Marker)
-	if !ok {
-		return Continue, State{}
-	}
-	return confirmOrRollback(p, m)
+	return Continue, State{Detail: ErrUpdatesDisabled.Error()}
 }
 
 // applyStaged 处理"存在暂存件"的局面：校验通过就换装，失败就丢弃。
@@ -130,16 +107,9 @@ func confirmOrRollback(p Paths, m marker) (Action, State) {
 	return Continue, State{Pending: true}
 }
 
-// Settle 确认新版本已稳定运行，清除升级标记。
-//
-// 由 main 在 HTTP 监听起来之后延迟调用：活过这段时间才算数，否则标记留在原地，
-// 下次启动继续累计尝试次数，直到触发回滚。
+// Settle is intentionally inert in the research archive.
 func Settle() {
-	p, err := ResolvePaths()
-	if err != nil {
-		return
-	}
-	settle(p)
+	// Disabled; do not alter staged update files.
 }
 
 func settle(p Paths) {
@@ -237,45 +207,14 @@ func rollback(p Paths) error {
 	return nil
 }
 
-// Rollback 是 /api/update/rollback 的实现：主动退回上一版本。
-// 只做换装，重启同样交给守护脚本（调用方随后以 ExitRestart 退出）。
+// Rollback is disabled: existing backups cannot replace the installed binary.
 func Rollback() error {
-	p, err := ResolvePaths()
-	if err != nil {
-		return err
-	}
-	if _, err := os.Stat(p.Old); err != nil {
-		return errors.New("没有可回滚的上一版本（" + p.Old + " 不存在）")
-	}
-	cleanStaged(p)
-	if err := smokeTest(p.Old); err != nil {
-		return fmt.Errorf("上一版本无法执行，拒绝回滚: %w", err)
-	}
-	// 交换当前与备份：回滚之后还能再滚回来。
-	tmp := p.Current + ".swap"
-	_ = os.Remove(tmp)
-	if err := os.Rename(p.Current, tmp); err != nil {
-		return fmt.Errorf("移走当前版本: %w", err)
-	}
-	if err := os.Rename(p.Old, p.Current); err != nil {
-		_ = os.Rename(tmp, p.Current)
-		return fmt.Errorf("装入上一版本: %w", err)
-	}
-	if err := os.Rename(tmp, p.Old); err != nil {
-		log.Printf("[update] 回滚后整理备份失败（不影响运行）：%v", err)
-	}
-	_ = os.Remove(p.Marker)
-	return nil
+	return ErrUpdatesDisabled
 }
 
-// HasBackup 报告是否存在可回滚的上一版本，供前端决定要不要显示回滚按钮。
+// HasBackup reports no available rollback action because self-updates are disabled.
 func HasBackup() bool {
-	p, err := ResolvePaths()
-	if err != nil {
-		return false
-	}
-	_, err = os.Stat(p.Old)
-	return err == nil
+	return false
 }
 
 func fileSHA256(path string) (string, error) {

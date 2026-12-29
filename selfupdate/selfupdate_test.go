@@ -378,28 +378,15 @@ func TestExtractBinaryMissingEntry(t *testing.T) {
 	}
 }
 
-func TestCheckURLRejectsNonGitHub(t *testing.T) {
-	bad := []string{
-		"http://github.com/x",           // 非 HTTPS
-		"https://evil.com/artex.zip",    // 域名不在白名单
-		"https://github.com.evil.com/x", // 后缀伪装
-		"https://raw.githubusercontent.com.evil.com/x",
-	}
-	for _, raw := range bad {
-		u := mustParse(t, raw)
-		if err := checkURL(u); err == nil {
-			t.Errorf("checkURL(%q) 应当拒绝", raw)
-		}
-	}
-	good := []string{
-		"https://api.github.com/repos/x/releases/latest",
-		"https://objects.githubusercontent.com/blah",
-		"https://GitHub.com/x", // 域名大小写不敏感
-	}
-	for _, raw := range good {
-		u := mustParse(t, raw)
-		if err := checkURL(u); err != nil {
-			t.Errorf("checkURL(%q) 应当放行，却报错: %v", raw, err)
+func TestCheckURLRejectsAllUpdateDestinations(t *testing.T) {
+	for _, raw := range []string{
+		"https://api.github.com/",
+		"https://objects.githubusercontent.com/",
+		"https://example.invalid/",
+		"http://example.invalid/",
+	} {
+		if err := checkURL(mustParse(t, raw)); err == nil {
+			t.Fatalf("update destination %q must be rejected", raw)
 		}
 	}
 }
