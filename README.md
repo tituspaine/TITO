@@ -2,7 +2,7 @@
 
 # ARTEX
 
-AI 自主渗透测试系统（Go 后端 + Next.js 前端）
+AI autonomous penetration-testing system (Go backend + Next.js frontend)
 
 
 🌐 **在线 Demo**： [https://artex-demo.vercel.app/](https://artex-demo.vercel.app/)
@@ -481,34 +481,34 @@ flowchart TB
 https://github.com/oritera/Cairn
 
 
-## 许可与免责声明
+## License and Disclaimer
 
-### 开源协议
+### Open-Source License
 
-本项目采用 **GNU Affero General Public License v3.0（AGPL-3.0）** 授权，完整条款见仓库根目录的 [LICENSE](LICENSE) 文件。
+This project is licensed under the **GNU Affero General Public License v3.0 (AGPL-3.0)**. See the [LICENSE](LICENSE) file in the repository root for the complete terms.
 
-这意味着任何人都可以自由使用、修改和分发本项目，但**衍生作品必须同样以 AGPL-3.0 开源**；特别地，**若你修改本项目并通过网络（如部署为在线服务）向用户提供，也必须向这些用户公开对应的完整源码**。
+This means that anyone may freely use, modify, and distribute this project, but **derivative works must likewise be released as open source under AGPL-3.0**. In particular, **if you modify the project and make it available to users over a network (for example, by deploying it as an online service), you must also make the corresponding complete source code available to those users**.
 
-> ⚠️ **重要提示**：开源协议本身不限制软件的使用用途。以下的「使用限制」与「免责声明」是作者对使用者的额外约定与郑重声明，请务必遵守。
+> ⚠️ **Important notice**: The open-source license itself does not restrict the purposes for which the software may be used. The following “Restrictions on Use” and “Disclaimer” are additional terms and a formal statement from the author to users; please be sure to comply with them.
 
-**ARTEX 仅供个人学习、代码研究与本地技术验证使用，不得用于对任何线上系统或网站发起实际测试。**
+**ARTEX is provided solely for personal learning, source-code research, and local technical verification. It must not be used to conduct actual testing against any online system or website.**
 
-### 允许使用范围
+### Permitted Scope of Use
 
-- 仅可用于**阅读、学习与研究本项目源码**，以及在**本地隔离环境**中进行技术原理验证；
-- 适用于个人学习、学术研究、代码审阅等非攻击性用途。
+- Use is limited to **reading, studying, and researching the source code of this project**, and verifying technical principles in a **local isolated environment**;
+- It is intended for non-offensive purposes such as personal learning, academic research, and code review.
 
-### 禁止事项
+### Prohibited Activities
 
-- **严禁使用本工具对任何网站、线上服务或联网系统发起扫描、探测、利用或攻击**（无论是否获得授权、是否为自有资产）；
-- 严禁将本工具用于任何实际的渗透测试、攻防对抗或生产环境；
-- 严禁将本工具用于非法入侵、数据窃取、勒索、拒绝服务或任何破坏性、犯罪性活动；
-- 严禁利用本工具从事违反所在国家/地区法律法规的行为。
+- **Using this tool to scan, probe, exploit, or attack any website, online service, or network-connected system is strictly prohibited** (regardless of whether authorization has been obtained or the assets are owned by the user);
+- Using this tool for any actual penetration testing, offensive or defensive exercises, or production environment is strictly prohibited;
+- Using this tool for unlawful intrusion, data theft, extortion, denial of service, or any destructive or criminal activity is strictly prohibited;
+- Using this tool to engage in activities that violate the laws and regulations of the user's country or region is strictly prohibited.
 
-### 合规责任
+### Compliance Responsibility
 
-使用者须自行遵守所在国家/地区关于网络安全、数据保护与计算机犯罪的全部法律法规（在中国大陆包括但不限于《网络安全法》《数据安全法》《个人信息保护法》及相关司法解释）。**因使用本工具产生的一切法律责任与后果，均由使用者自行承担。**
+Users are individually responsible for complying with all laws and regulations in their country or region concerning cybersecurity, data protection, and computer crime (in mainland China, these include but are not limited to the Cybersecurity Law, the Data Security Law, the Personal Information Protection Law, and relevant judicial interpretations). **Users bear sole responsibility for all legal liabilities and consequences arising from their use of this tool.**
 
-### 免责声明
+### Disclaimer
 
-本项目按“现状（AS IS）”提供，不附带任何明示或默示的担保。作者及贡献者不对使用本工具（无论使用方式是否得当）所导致的任何直接或间接损失、数据丢失、系统损坏或法律纠纷承担责任。**下载、安装或使用本项目，即表示你已阅读、理解并同意上述全部条款。**
+This project is provided “AS IS,” without any express or implied warranties. The authors and contributors assume no responsibility for any direct or indirect loss, data loss, system damage, or legal dispute resulting from the use of this tool (whether or not it is used appropriately). **Downloading, installing, or using this project signifies that you have read, understood, and agreed to all the terms above.**
